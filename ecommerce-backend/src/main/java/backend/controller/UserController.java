@@ -9,7 +9,8 @@ import org.springframework.http.ResponseEntity;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins ={ "http://localhost:5173",
+        "https://ecommerce-frontend-mmki.onrender.com" })
 public class UserController {
 
     @Autowired

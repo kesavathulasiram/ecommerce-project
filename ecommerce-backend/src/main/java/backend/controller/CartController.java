@@ -10,7 +10,8 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/cart")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins ={ "http://localhost:5173",
+        "https://ecommerce-frontend-mmki.onrender.com" })
 public class CartController {
 
     @Autowired
