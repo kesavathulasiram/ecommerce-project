@@ -1,35 +1,24 @@
 import { useEffect, useState } from "react";
 import API from "../services/api";
-
-import {
-  Container,
-  Typography,
-  Paper,
-  Table,
-  TableHead,
-  TableRow,
-  TableCell,
-  TableBody,
-  Select,
-  MenuItem,
-  TextField,
-  InputAdornment,
-  Box,
-  Chip
-} from "@mui/material";
-
+ 
+import { Select, MenuItem } from "@mui/material";
+ 
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import SearchIcon from "@mui/icons-material/Search";
-
+ 
+import "../styles/pages.css";
+ 
+const inr = (n) => Number(n || 0).toLocaleString("en-IN");
+ 
 const AdminOrders = () => {
-
+ 
   const [orders, setOrders] = useState([]);
   const [search, setSearch] = useState("");
-
+ 
   useEffect(() => {
     getOrders();
   }, []);
-
+ 
   const getOrders = async () => {
     try {
       const response = await API.get("/orders");
@@ -38,238 +27,176 @@ const AdminOrders = () => {
       console.log(error);
     }
   };
-
+ 
   const updateStatus = async (id, status) => {
     try {
-
+ 
       await API.put(`/orders/${id}/status?status=${status}`);
-
+ 
       alert("Order Status Updated");
-
+ 
       getOrders();
-
+ 
     } catch (error) {
-
+ 
       console.log(error);
-
+ 
       alert("Update Failed");
-
+ 
     }
   };
-
-  return (
-
-    <Container sx={{ mt: 4 }}>
-
-      {/* Header */}
-
-      <Paper
-        elevation={5}
-        sx={{
-          p: 3,
-          mb: 4,
-          borderRadius: 4,
-          background: "linear-gradient(90deg,#1565c0,#42a5f5)",
-          color: "white"
-        }}
-      >
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center"
-          }}
-        >
-          <ShoppingCartIcon
-            sx={{
-              fontSize: 55,
-              mr: 2
-            }}
-          />
-
-          <Box>
-
-            <Typography
-              variant="h4"
-              fontWeight="bold"
-            >
-              Order Management
-            </Typography>
-
-            <Typography>
-              Manage all customer orders
-            </Typography>
-
-          </Box>
-
-        </Box>
-
-      </Paper>
-
-      {/* Search */}
-
-      <TextField
-        fullWidth
-        placeholder="Search Order ID..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        sx={{ mb: 3 }}
-      />                                                            
-
-      {/* Total Orders */}
-
-      <Paper
-        elevation={3}
-        sx={{
-          p: 2,
-          mb: 3,
-          borderRadius: 3
-        }}
-      >
-
-        <Typography
-          variant="h6"
-          fontWeight="bold"
-        >
-          Total Orders : {orders.length}
-        </Typography>
-
-      </Paper>
-
-      {/* Table */}
-
-      <Paper
-        elevation={5}
-        sx={{
-          borderRadius: 4,
-          overflow: "hidden"
-        }}
-      >
-
-        <Table>
-
-          <TableHead
-            sx={{
-              bgcolor: "#1976d2"
-            }}
-          >
-
-            <TableRow>
-
-              <TableCell sx={{ color: "white", fontWeight: "bold" }}>
-                Order ID
-              </TableCell>
-
-              <TableCell sx={{ color: "white", fontWeight: "bold" }}>
-                User ID
-              </TableCell>
-
-              <TableCell sx={{ color: "white", fontWeight: "bold" }}>
-                Amount
-              </TableCell>
-
-              <TableCell sx={{ color: "white", fontWeight: "bold" }}>
-                Change Status
-              </TableCell>
-
-              <TableCell sx={{ color: "white", fontWeight: "bold" }}>
-                Current Status
-              </TableCell>
-
-            </TableRow>
-
-          </TableHead>
-
-          <TableBody>
-
-            {orders
-              .filter((order) =>
-                order.id.toString().includes(search)
-              )
-              .map((order) => (
-
-                <TableRow
-                  key={order.id}
-                  hover
-                  sx={{
-                    "&:hover": {
-                      backgroundColor: "#f5f5f5"
-                    }
-                  }}
-                >
-
-                  <TableCell>
-                    {order.id}
-                  </TableCell>
-
-                  <TableCell>
-                    {order.userId}
-                  </TableCell>
-
-                  <TableCell>
-                    ₹{order.totalAmount}
-                  </TableCell>
-
-                  <TableCell>
-
-                    <Select
-                      size="small"
-                      value={order.status}
-                      onChange={(e) =>
-                        updateStatus(order.id, e.target.value)
-                      }
-                    >
-
-                      <MenuItem value="PLACED">
-                        PLACED
-                      </MenuItem>
-
-                      <MenuItem value="SHIPPED">
-                        SHIPPED
-                      </MenuItem>
-
-                      <MenuItem value="DELIVERED">
-                        DELIVERED
-                      </MenuItem>
-
-                      <MenuItem value="CANCELLED">
-                        CANCELLED
-                      </MenuItem>
-
-                    </Select>
-
-                  </TableCell>
-
-                  <TableCell>
-
-                    <Chip
-                      label={order.status}
-                      color={
-                        order.status === "PLACED"
-                          ? "primary"
-                          : order.status === "SHIPPED"
-                            ? "warning"
-                            : order.status === "DELIVERED"
-                              ? "success"
-                              : "error"
-                      }
-                    />
-
-                  </TableCell>
-
-                </TableRow>
-
-              ))}
-
-          </TableBody>
-
-        </Table>
-
-      </Paper>
-
-    </Container>
-
+ 
+  const countBy = (status) => orders.filter((o) => o.status === status).length;
+ 
+  const filteredOrders = orders.filter((order) =>
+    order.id.toString().includes(search)
   );
-
+ 
+  return (
+ 
+    <div className="ec-page">
+ 
+      <div className="ec-container">
+ 
+        {/* Header */}
+        <div className="ec-banner">
+ 
+          <div className="ec-banner-main">
+            <span className="ec-banner-icon"><ShoppingCartIcon /></span>
+            <div>
+              <h1>Order Management</h1>
+              <p>Manage all customer orders</p>
+            </div>
+          </div>
+ 
+        </div>
+ 
+        {/* Stats */}
+        <div className="ec-stats">
+          <div className="ec-stat"><small>Total Orders</small><strong>{orders.length}</strong></div>
+          <div className="ec-stat s-info"><small>Placed</small><strong>{countBy("PLACED")}</strong></div>
+          <div className="ec-stat s-warning"><small>Shipped</small><strong>{countBy("SHIPPED")}</strong></div>
+          <div className="ec-stat s-success"><small>Delivered</small><strong>{countBy("DELIVERED")}</strong></div>
+          <div className="ec-stat s-danger"><small>Cancelled</small><strong>{countBy("CANCELLED")}</strong></div>
+        </div>
+ 
+        {/* Search */}
+        <div className="ec-toolbar">
+ 
+          <div className="ec-input-wrap">
+            <span className="ec-input-icon"><SearchIcon fontSize="small" /></span>
+            <input
+              className="ec-input"
+              placeholder="Search Order ID..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search orders by ID"
+            />
+          </div>
+ 
+          <span className="ec-toolbar-count">
+            Showing {filteredOrders.length} of {orders.length}
+          </span>
+ 
+        </div>
+ 
+        {/* Table */}
+        <div className="ec-table-card">
+ 
+          <table className="ec-table">
+ 
+            <thead>
+ 
+              <tr>
+                <th>Order ID</th>
+                <th>User ID</th>
+                <th>Amount</th>
+                <th>Change Status</th>
+                <th>Current Status</th>
+              </tr>
+ 
+            </thead>
+ 
+            <tbody>
+ 
+              {filteredOrders.length === 0 ? (
+ 
+                <tr>
+                  <td colSpan={5} className="ec-table-empty">
+                    No orders found.
+                  </td>
+                </tr>
+ 
+              ) : (
+ 
+                filteredOrders.map((order) => (
+ 
+                  <tr key={order.id}>
+ 
+                    <td data-label="Order ID"><strong>#{order.id}</strong></td>
+ 
+                    <td data-label="User ID">{order.userId}</td>
+ 
+                    <td data-label="Amount"><strong>₹{inr(order.totalAmount)}</strong></td>
+ 
+                    <td data-label="Change Status">
+ 
+                      <Select
+                        className="ec-status-select"
+                        size="small"
+                        value={order.status}
+                        onChange={(e) =>
+                          updateStatus(order.id, e.target.value)
+                        }
+                      >
+ 
+                        <MenuItem value="PLACED">
+                          PLACED
+                        </MenuItem>
+ 
+                        <MenuItem value="SHIPPED">
+                          SHIPPED
+                        </MenuItem>
+ 
+                        <MenuItem value="DELIVERED">
+                          DELIVERED
+                        </MenuItem>
+ 
+                        <MenuItem value="CANCELLED">
+                          CANCELLED
+                        </MenuItem>
+ 
+                      </Select>
+ 
+                    </td>
+ 
+                    <td data-label="Current Status">
+ 
+                      <span className={`ec-badge ec-badge-${(order.status || "").toLowerCase()}`}>
+                        {order.status}
+                      </span>
+ 
+                    </td>
+ 
+                  </tr>
+ 
+                ))
+ 
+              )}
+ 
+            </tbody>
+ 
+          </table>
+ 
+        </div>
+ 
+      </div>
+ 
+    </div>
+ 
+  );
+ 
 };
-
+ 
 export default AdminOrders;
+ 

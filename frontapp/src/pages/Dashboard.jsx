@@ -1,16 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import API from "../services/api";
-
-import {
-  Container,
-  Grid,
-  Card,
-  CardContent,
-  Typography,
-  Paper,
-  Box
-} from "@mui/material";
-
+ 
 import {
   PieChart,
   Pie,
@@ -24,16 +15,20 @@ import {
   YAxis,
   CartesianGrid
 } from "recharts";
-
+ 
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import PeopleIcon from "@mui/icons-material/People";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import CurrencyRupeeIcon from "@mui/icons-material/CurrencyRupee";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-
+ 
+import "../styles/pages.css";
+ 
+const inr = (n) => Number(n || 0).toLocaleString("en-IN");
+ 
 const Dashboard = () => {
-
+ 
   const [data, setData] = useState({
     totalProducts: 0,
     totalUsers: 0,
@@ -41,19 +36,19 @@ const Dashboard = () => {
     totalRevenue: 0,
     lowStockProducts: 0
   });
-
+ 
   const [categoryData, setCategoryData] = useState([]);
-
+ 
   const COLORS = [
-    "#1976d2",
-    "#2e7d32",
-    "#ed6c02",
-    "#9c27b0",
-    "#d81b60",
-    "#00897b",
-    "#6d4c41"
+    "#4f46e5",
+    "#16a34a",
+    "#f59e0b",
+    "#a855f7",
+    "#e11d48",
+    "#0d9488",
+    "#78716c"
   ];
-
+ 
   const revenueData = [
     { month: "Jan", revenue: 12000 },
     { month: "Feb", revenue: 18000 },
@@ -62,342 +57,220 @@ const Dashboard = () => {
     { month: "May", revenue: 21000 },
     { month: "Jun", revenue: 28000 }
   ];
-
-
+ 
+ 
   const getDashboard = async () => {
-
+ 
     try {
-
+ 
       const response = await API.get("/dashboard");
-
+ 
       setData(response.data);
-
+ 
     } catch (error) {
-
+ 
       console.log(error);
-
+ 
     }
-
+ 
   };
-
+ 
   const getCategoryData = async () => {
-
+ 
     try {
-
+ 
       const response = await API.get("/products/category-count");
-
+ 
       const chartData = response.data.map(item => ({
         name: item[0],
         value: item[1]
       }));
-
+ 
       setCategoryData(chartData);
-
+ 
     } catch (error) {
-
+ 
       console.log(error);
-
+ 
     }
-
+ 
   };
-
-    useRef(() => {
+ 
+  useEffect(() => {
     getDashboard();
     getCategoryData();
   }, []);
-
+ 
+  const kpis = [
+    { label: "Total Products", value: data.totalProducts, icon: <Inventory2Icon />, tone: "blue" },
+    { label: "Total Users", value: data.totalUsers, icon: <PeopleIcon />, tone: "green" },
+    { label: "Total Orders", value: data.totalOrders, icon: <ShoppingCartIcon />, tone: "orange" },
+    { label: "Total Revenue", value: `₹${inr(data.totalRevenue)}`, icon: <CurrencyRupeeIcon />, tone: "purple" },
+    { label: "Low Stock Products", value: data.lowStockProducts, icon: <WarningAmberIcon />, tone: "red" }
+  ];
+ 
+  const tooltipStyle = {
+    borderRadius: 12,
+    border: "1px solid #e6e8f2",
+    boxShadow: "0 12px 30px rgba(30,27,75,0.12)"
+  };
+ 
   return (
-
-    <Container sx={{ mt: 4 }}>
-            <Paper
-        elevation={4}
-        sx={{
-          p: 3,
-          mb: 4,
-          borderRadius: 4,
-          background: "linear-gradient(90deg,#1976d2,#42a5f5)",
-          color: "#fff"
-        }}
-      >
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center"
-          }}
-        >
-          <DashboardIcon sx={{ fontSize: 50, mr: 2 }} />
-
-          <Box>
-            <Typography variant="h4" fontWeight="bold">
-              Admin Dashboard
-            </Typography>
-
-            <Typography variant="subtitle1">
-              Welcome back! Manage your store efficiently.
-            </Typography>
-          </Box>
-        </Box>
-      </Paper>
-
-      <Grid container spacing={3}>
-
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <Card
-            sx={{
-              bgcolor: "#1976d2",
-              color: "#fff",
-              borderRadius: 4,
-              boxShadow: 6,
-              transition: ".3s",
-              "&:hover": {
-                transform: "translateY(-8px)",
-                boxShadow: 12
-              }
-            }}
-          >
-            <CardContent>
-              <Inventory2Icon sx={{ fontSize: 55, mb: 2 }} />
-
-              <Typography variant="h6">
-                Total Products
-              </Typography>
-
-              <Typography variant="h3" fontWeight="bold">
-                {data.totalProducts}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <Card
-            sx={{
-              bgcolor: "#2e7d32",
-              color: "#fff",
-              borderRadius: 4,
-              boxShadow: 6,
-              transition: ".3s",
-              "&:hover": {
-                transform: "translateY(-8px)",
-                boxShadow: 12
-              }
-            }}
-          >
-            <CardContent>
-              <PeopleIcon sx={{ fontSize: 55, mb: 2 }} />
-
-              <Typography variant="h6">
-                Total Users
-              </Typography>
-
-              <Typography variant="h3" fontWeight="bold">
-                {data.totalUsers}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <Card
-            sx={{
-              bgcolor: "#ed6c02",
-              color: "#fff",
-              borderRadius: 4,
-              boxShadow: 6,
-              transition: ".3s",
-              "&:hover": {
-                transform: "translateY(-8px)",
-                boxShadow: 12
-              }
-            }}
-          >
-            <CardContent>
-              <ShoppingCartIcon sx={{ fontSize: 55, mb: 2 }} />
-
-              <Typography variant="h6">
-                Total Orders
-              </Typography>
-
-              <Typography variant="h3" fontWeight="bold">
-                {data.totalOrders}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        <Grid size={{ xs: 12, sm: 6, md: 6 }}>
-          <Card
-            sx={{
-              bgcolor: "#9c27b0",
-              color: "#fff",
-              borderRadius: 4,
-              boxShadow: 6,
-              transition: ".3s",
-              "&:hover": {
-                transform: "translateY(-8px)",
-                boxShadow: 12
-              }
-            }}
-          >
-            <CardContent>
-              <CurrencyRupeeIcon sx={{ fontSize: 55, mb: 2 }} />
-
-              <Typography variant="h6">
-                Total Revenue
-              </Typography>
-
-              <Typography variant="h3" fontWeight="bold">
-                ₹{data.totalRevenue}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        <Grid size={{ xs: 12, sm: 6, md: 6 }}>
-          <Card
-            sx={{
-              bgcolor: "#d32f2f",
-              color: "#fff",
-              borderRadius: 4,
-              boxShadow: 6,
-              transition: ".3s",
-              "&:hover": {
-                transform: "translateY(-8px)",
-                boxShadow: 12
-              }
-            }}
-          >
-            <CardContent>
-              <WarningAmberIcon sx={{ fontSize: 55, mb: 2 }} />
-
-              <Typography variant="h6">
-                Low Stock Products
-              </Typography>
-
-              <Typography variant="h3" fontWeight="bold">
-                {data.lowStockProducts}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-
-      </Grid>      <Grid container spacing={4} sx={{ mt: 2 }}>
-
-        {/* Pie Chart */}
-
-        <Grid size={{ xs: 12, md: 6 }}>
-
-          <Paper
-            elevation={5}
-            sx={{
-              p: 3,
-              borderRadius: 4
-            }}
-          >
-
-            <Typography
-              variant="h6"
-              fontWeight="bold"
-              mb={2}
-            >
-              Products by Category
-            </Typography>
-
+ 
+    <div className="ec-page">
+ 
+      <div className="ec-container">
+ 
+        {/* Header */}
+        <div className="ec-banner">
+ 
+          <div className="ec-banner-main">
+            <span className="ec-banner-icon"><DashboardIcon /></span>
+            <div>
+              <h1>Admin Dashboard</h1>
+              <p>Welcome back! Manage your store efficiently.</p>
+            </div>
+          </div>
+ 
+          <div className="ec-banner-actions">
+            <Link to="/products" className="ec-btn ec-btn-accent">Manage Products</Link>
+            <Link to="/admin/orders" className="ec-btn ec-btn-glass">Manage Orders</Link>
+          </div>
+ 
+        </div>
+ 
+        {/* KPI cards */}
+        <div className="ec-kpis">
+ 
+          {kpis.map((kpi) => (
+ 
+            <div className={`ec-kpi ${kpi.tone}`} key={kpi.label}>
+ 
+              <span className="ec-kpi-icon">{kpi.icon}</span>
+ 
+              <div>
+                <small>{kpi.label}</small>
+                <strong>{kpi.value}</strong>
+              </div>
+ 
+            </div>
+ 
+          ))}
+ 
+        </div>
+ 
+        {/* Charts */}
+        <div className="ec-charts">
+ 
+          {/* Pie Chart */}
+          <div className="ec-chart-card">
+ 
+            <h3>Products by Category</h3>
+            <p>How your catalogue is distributed</p>
+ 
             <ResponsiveContainer
               width="100%"
-              height={350}
+              height={340}
             >
-
+ 
               <PieChart>
-
+ 
                 <Pie
                   data={categoryData}
                   dataKey="value"
                   nameKey="name"
                   cx="50%"
-                  cy="50%"
-                  outerRadius={120}
-                  label
+                  cy="46%"
+                  innerRadius={62}
+                  outerRadius={105}
+                  paddingAngle={3}
+                  stroke="none"
                 >
-
+ 
                   {categoryData.map((entry, index) => (
-
+ 
                     <Cell
                       key={index}
                       fill={COLORS[index % COLORS.length]}
                     />
-
+ 
                   ))}
-
+ 
                 </Pie>
-
-                <Tooltip />
-
-                <Legend />
-
+ 
+                <Tooltip contentStyle={tooltipStyle} />
+ 
+                <Legend iconType="circle" />
+ 
               </PieChart>
-
+ 
             </ResponsiveContainer>
-
-          </Paper>
-
-        </Grid>
-
-        {/* Revenue Chart */}
-
-        <Grid size={{ xs: 12, md: 6 }}>
-
-          <Paper
-            elevation={5}
-            sx={{
-              p: 3,
-              borderRadius: 4
-            }}
-          >
-
-            <Typography
-              variant="h6"
-              fontWeight="bold"
-              mb={2}
-            >
-              Monthly Revenue
-            </Typography>
-
+ 
+          </div>
+ 
+          {/* Revenue Chart */}
+          <div className="ec-chart-card">
+ 
+            <h3>Monthly Revenue</h3>
+            <p>Revenue trend over the last six months</p>
+ 
             <ResponsiveContainer
               width="100%"
-              height={350}
+              height={340}
             >
-
+ 
               <BarChart data={revenueData}>
-
-                <CartesianGrid strokeDasharray="3 3" />
-
-                <XAxis dataKey="month" />
-
-                <YAxis />
-
-                <Tooltip />
-
+ 
+                <defs>
+                  <linearGradient id="ecRevGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#7c3aed" />
+                    <stop offset="100%" stopColor="#4f46e5" />
+                  </linearGradient>
+                </defs>
+ 
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e6e8f2" />
+ 
+                <XAxis
+                  dataKey="month"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "#64748b", fontSize: 12 }}
+                />
+ 
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "#64748b", fontSize: 12 }}
+                  tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : v)}
+                  width={42}
+                />
+ 
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  cursor={{ fill: "rgba(79,70,229,0.06)" }}
+                />
+ 
                 <Bar
                   dataKey="revenue"
-                  fill="#1976d2"
-                  radius={[8, 8, 0, 0]}
+                  fill="url(#ecRevGrad)"
+                  radius={[10, 10, 0, 0]}
                 />
-
+ 
               </BarChart>
-
+ 
             </ResponsiveContainer>
-
-          </Paper>
-
-        </Grid>
-
-      </Grid>
-
-    </Container>
-
+ 
+          </div>
+ 
+        </div>
+ 
+      </div>
+ 
+    </div>
+ 
   );
-
+ 
 };
-
+ 
 export default Dashboard;
+ 

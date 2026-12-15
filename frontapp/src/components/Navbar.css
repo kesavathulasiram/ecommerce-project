@@ -1,0 +1,593 @@
+/* ==========================================================
+   Premium Responsive E-Commerce Navbar
+   Breakpoints
+   ≥1600px  Large desktop   (roomier spacing, larger type)
+   1281–1599 Desktop/laptop (full navbar with name + Logout label)
+   1081–1280 Compact laptop (avatar-only profile, icon Logout)
+   ≤1080px  Tablet/phone    (hamburger + slide-in drawer)
+   ≤600px   Phones          (tighter bar, full-width touch targets)
+   ≤360px   Small phones    (320px / 360px devices)
+   ========================================================== */
+ 
+:root {
+  --nav-from: #1e1b4b;
+  --nav-via: #4338ca;
+  --nav-to: #7c3aed;
+  --nav-accent: #f5b942;
+  --nav-accent-2: #ff7a59;
+  --nav-text: rgba(255, 255, 255, 0.84);
+  --nav-text-strong: #ffffff;
+  --nav-glass: rgba(255, 255, 255, 0.1);
+  --nav-glass-hover: rgba(255, 255, 255, 0.18);
+  --nav-border: rgba(255, 255, 255, 0.16);
+  --nav-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nav-height: 72px;
+}
+ 
+/* ---------- Bar ---------- */
+.main-navbar.MuiAppBar-root {
+  background: linear-gradient(115deg, var(--nav-from) 0%, var(--nav-via) 55%, var(--nav-to) 100%);
+  background-size: 160% 160%;
+  animation: navGradient 14s ease infinite;
+  color: var(--nav-text-strong);
+  border-bottom: 1px solid var(--nav-border);
+  box-shadow: 0 4px 24px rgba(30, 27, 75, 0.18);
+  transition: box-shadow 0.35s var(--nav-ease);
+  z-index: 1100;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;               /* never cause horizontal scrolling */
+  padding-top: env(safe-area-inset-top);   /* iPhone notch (needs viewport-fit=cover) */
+  box-sizing: border-box;
+}
+ 
+.main-navbar.MuiAppBar-root.is-scrolled {
+  box-shadow: 0 10px 34px rgba(30, 27, 75, 0.38);
+}
+ 
+@keyframes navGradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+ 
+.main-navbar .navbar-toolbar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  min-height: var(--nav-height);
+  padding: 0 clamp(16px, 2.2vw, 32px);
+  padding-left: max(clamp(16px, 2.2vw, 32px), env(safe-area-inset-left));
+  padding-right: max(clamp(16px, 2.2vw, 32px), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+ 
+/* ---------- Brand ---------- */
+.main-navbar .brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--nav-text-strong);
+  text-decoration: none;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+ 
+.brand-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 13px;
+  color: #1e1b4b;
+  background: linear-gradient(135deg, var(--nav-accent), var(--nav-accent-2));
+  box-shadow: 0 6px 16px rgba(255, 122, 89, 0.4);
+  transition: transform 0.4s var(--nav-ease), box-shadow 0.4s var(--nav-ease);
+}
+ 
+.brand-icon svg {
+  font-size: 24px;
+}
+ 
+.brand-text {
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+ 
+.brand-text span {
+  font-weight: 500;
+  opacity: 0.85;
+}
+ 
+/* ---------- Desktop nav (hidden until 1081px) ---------- */
+.main-navbar .desktop-nav {
+  display: none;
+  align-items: center;
+  gap: 18px;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+}
+ 
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--nav-glass);
+  border: 1px solid var(--nav-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+ 
+.nav-link {
+  position: relative;
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: var(--nav-text);
+  font-size: clamp(0.86rem, 0.8rem + 0.15vw, 0.95rem);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.25s ease, background 0.25s ease, transform 0.25s var(--nav-ease), box-shadow 0.25s ease;
+}
+ 
+/* animated hover underline */
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--nav-accent);
+  transform: translateX(-50%);
+  transition: width 0.3s var(--nav-ease);
+}
+ 
+.nav-link:hover {
+  color: var(--nav-text-strong);
+  background: var(--nav-glass-hover);
+}
+ 
+.nav-link:hover::after {
+  width: 18px;
+}
+ 
+.nav-link.active {
+  color: #1e1b4b;
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 12, 60, 0.28);
+}
+ 
+.nav-link.active::after {
+  width: 0;
+}
+ 
+.nav-link:focus-visible,
+.logout-btn:focus-visible,
+.user-chip:focus-visible,
+.drawer-logout:focus-visible,
+.mobile-menu-button:focus-visible,
+.drawer-close:focus-visible {
+  outline: 2px solid var(--nav-accent);
+  outline-offset: 2px;
+}
+ 
+/* ---------- User section ---------- */
+.nav-user-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+ 
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 16px 5px 5px;
+  border-radius: 999px;
+  color: var(--nav-text-strong);
+  text-decoration: none;
+  background: var(--nav-glass);
+  border: 1px solid var(--nav-border);
+  transition: background 0.25s ease, transform 0.25s var(--nav-ease);
+}
+ 
+.user-chip:hover {
+  background: var(--nav-glass-hover);
+}
+ 
+.user-avatar {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #1e1b4b;
+  background: linear-gradient(135deg, var(--nav-accent), var(--nav-accent-2));
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+ 
+.user-avatar.large {
+  width: 50px;
+  height: 50px;
+  font-size: 1.2rem;
+}
+ 
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+ 
+.user-greeting {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+ 
+.user-name {
+  max-width: 130px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+ 
+/* ---------- Logout ---------- */
+.logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #ff5f6d, #e11d48);
+  box-shadow: 0 8px 20px rgba(225, 29, 72, 0.4);
+  transition: transform 0.25s var(--nav-ease), box-shadow 0.25s var(--nav-ease), filter 0.25s ease;
+}
+ 
+.logout-btn svg {
+  transition: transform 0.3s var(--nav-ease);
+}
+ 
+.logout-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 26px rgba(225, 29, 72, 0.55);
+}
+ 
+.logout-btn:active {
+  transform: scale(0.96);
+}
+ 
+/* ---------- Hamburger button (visible by default = mobile first) ---------- */
+.main-navbar .mobile-menu-button.MuiIconButton-root {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;              /* ≥44px touch target */
+  color: #fff;
+  background: var(--nav-glass);
+  border: 1px solid var(--nav-border);
+  border-radius: 14px;
+  transition: background 0.25s ease, transform 0.25s var(--nav-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+ 
+.main-navbar .mobile-menu-button.MuiIconButton-root:active {
+  transform: scale(0.92);
+}
+ 
+/* ==========================================================
+   Mobile / tablet drawer
+   ========================================================== */
+.mobile-drawer-root .MuiBackdrop-root {
+  background: rgba(15, 12, 60, 0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+ 
+.mobile-drawer-root .MuiDrawer-paper {
+  width: clamp(280px, 86vw, 380px);
+  max-width: 100vw;
+  box-sizing: border-box;
+  background: linear-gradient(170deg, #1e1b4b 0%, #3730a3 60%, #6d28d9 100%);
+  color: #fff;
+  border-top-left-radius: 26px;
+  border-bottom-left-radius: 26px;
+  overflow: hidden;
+}
+ 
+.mobile-drawer {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 16px 20px;
+  padding-top: max(18px, env(safe-area-inset-top));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  padding-right: max(16px, env(safe-area-inset-right));
+  overflow-y: auto;                       /* scroll in short landscape screens */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+ 
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+ 
+.drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+ 
+.drawer-brand .brand-icon {
+  width: 40px;
+  height: 40px;
+}
+ 
+.mobile-drawer .drawer-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+ 
+.mobile-drawer .drawer-close.MuiIconButton-root {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  color: #fff;
+  background: var(--nav-glass);
+  border: 1px solid var(--nav-border);
+  transition: transform 0.3s var(--nav-ease), background 0.25s ease;
+}
+ 
+.mobile-drawer .drawer-close.MuiIconButton-root:active {
+  transform: rotate(90deg) scale(0.92);
+}
+ 
+.drawer-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  background: var(--nav-glass);
+  border: 1px solid var(--nav-border);
+  flex-shrink: 0;
+  animation: itemIn 0.5s var(--nav-ease) both;
+}
+ 
+.drawer-user-info {
+  min-width: 0;
+}
+ 
+.mobile-drawer .drawer-user-name {
+  font-weight: 700;
+  font-size: 1rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+ 
+.mobile-drawer .drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  flex: 1 0 auto;
+}
+ 
+.mobile-drawer .drawer-link.MuiListItemButton-root {
+  position: relative;
+  min-height: 52px;                       /* comfortable touch target */
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  color: var(--nav-text);
+  transition: background 0.25s ease, transform 0.25s var(--nav-ease), color 0.25s ease;
+  animation: itemIn 0.5s var(--nav-ease) both;
+  animation-delay: calc(var(--i, 0) * 45ms + 60ms);
+  -webkit-tap-highlight-color: transparent;
+}
+ 
+.mobile-drawer .drawer-link .drawer-link-icon {
+  min-width: 42px;
+  color: inherit;
+}
+ 
+.mobile-drawer .drawer-link .MuiListItemText-primary {
+  font-size: 1rem;
+  font-weight: 600;
+}
+ 
+.mobile-drawer .drawer-link.MuiListItemButton-root:active {
+  background: var(--nav-glass-hover);
+  transform: scale(0.98);
+}
+ 
+/* Active indicator: white card + accent dot */
+.mobile-drawer .drawer-link.active.MuiListItemButton-root,
+.mobile-drawer .drawer-link.active.MuiListItemButton-root:hover {
+  background: #ffffff;
+  color: #1e1b4b;
+  box-shadow: 0 8px 18px rgba(15, 12, 60, 0.3);
+}
+ 
+.mobile-drawer .drawer-link.active::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--nav-accent), var(--nav-accent-2));
+  box-shadow: 0 0 0 4px rgba(245, 185, 66, 0.25);
+  transform: translateY(-50%);
+}
+ 
+.drawer-logout {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 16px;
+  padding: 13px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #ff5f6d, #e11d48);
+  box-shadow: 0 8px 20px rgba(225, 29, 72, 0.4);
+  transition: transform 0.25s var(--nav-ease), filter 0.25s ease;
+  animation: itemIn 0.5s var(--nav-ease) 0.35s both;
+  -webkit-tap-highlight-color: transparent;
+}
+ 
+.drawer-logout:active {
+  transform: scale(0.97);
+}
+ 
+@keyframes itemIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+ 
+/* ==========================================================
+   Desktop and laptop (≥1081px): show full navbar, hide hamburger
+   ========================================================== */
+@media (min-width: 1081px) {
+  .main-navbar .desktop-nav { display: flex; }
+  .main-navbar .mobile-menu-button.MuiIconButton-root { display: none; }
+  .mobile-drawer-root { display: none; }
+}
+ 
+/* Hover-lift effects only on devices that really hover (not touch) */
+@media (hover: hover) and (pointer: fine) {
+  .brand-link:hover .brand-icon {
+    transform: rotate(-8deg) scale(1.08);
+    box-shadow: 0 10px 22px rgba(255, 122, 89, 0.55);
+  }
+  .nav-link:hover { transform: translateY(-1px); }
+  .user-chip:hover { transform: translateY(-1px); }
+  .logout-btn:hover { transform: translateY(-2px); }
+  .logout-btn:hover svg { transform: translateX(3px); }
+  .main-navbar .mobile-menu-button.MuiIconButton-root:hover {
+    background: var(--nav-glass-hover);
+    transform: scale(1.06);
+  }
+  .mobile-drawer .drawer-link.MuiListItemButton-root:hover {
+    background: var(--nav-glass-hover);
+    color: #fff;
+    transform: translateX(4px);
+  }
+  .drawer-logout:hover { filter: brightness(1.08); transform: translateY(-2px); }
+}
+ 
+/* ---------- Compact laptops: 1081px – 1280px ---------- */
+@media (min-width: 1081px) and (max-width: 1280px) {
+  .main-navbar .navbar-toolbar { gap: 14px; }
+  .main-navbar .desktop-nav { gap: 12px; }
+  .nav-link { padding: 8px 12px; }
+  .user-chip { padding: 4px; }
+  .user-meta { display: none; }               /* avatar only */
+  .logout-label { display: none; }            /* icon-only logout */
+  .logout-btn { width: 42px; height: 42px; padding: 0; }
+}
+ 
+/* ---------- Large desktops: 1600px+ ---------- */
+@media (min-width: 1600px) {
+  :root { --nav-height: 80px; }
+  .main-navbar .navbar-toolbar { max-width: 1560px; }
+  .nav-link { padding: 10px 20px; font-size: 1rem; }
+  .user-name { font-size: 0.95rem; max-width: 170px; }
+  .logout-btn { padding: 12px 24px; font-size: 0.95rem; }
+}
+ 
+/* ---------- Tablets & phones: ≤1080px ---------- */
+@media (max-width: 1080px) {
+  :root { --nav-height: 64px; }
+  .main-navbar.MuiAppBar-root { animation: none; }   /* save battery on mobile */
+}
+ 
+/* ---------- Phones: ≤600px ---------- */
+@media (max-width: 600px) {
+  :root { --nav-height: 60px; }
+  .main-navbar .brand-link { gap: 10px; }
+  .brand-icon { width: 38px; height: 38px; border-radius: 12px; }
+  .brand-icon svg { font-size: 22px; }
+  .mobile-drawer-root .MuiDrawer-paper {
+    border-top-left-radius: 22px;
+    border-bottom-left-radius: 22px;
+  }
+}
+ 
+/* ---------- Small phones: ≤360px (320px, 360px devices) ---------- */
+@media (max-width: 360px) {
+  .main-navbar .navbar-toolbar { gap: 8px; }
+  .main-navbar .brand-link { gap: 8px; }
+  .brand-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .brand-icon svg { font-size: 20px; }
+  .brand-text { font-size: 1.05rem; }
+  .main-navbar .mobile-menu-button.MuiIconButton-root { width: 44px; height: 44px; }
+  .mobile-drawer { padding-left: 12px; padding-right: 12px; }
+  .mobile-drawer .drawer-link.MuiListItemButton-root { padding: 12px; }
+}
+ 
+/* ---------- Short landscape phones ---------- */
+@media (max-height: 480px) and (max-width: 1080px) {
+  .drawer-header { margin-bottom: 10px; }
+  .drawer-user { padding: 10px; margin-bottom: 10px; }
+  .mobile-drawer .drawer-link.MuiListItemButton-root { min-height: 46px; padding-top: 8px; padding-bottom: 8px; }
+}
+ 
+/* ---------- Respect reduced-motion preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .main-navbar.MuiAppBar-root { animation: none; }
+  .drawer-user,
+  .mobile-drawer .drawer-link.MuiListItemButton-root,
+  .drawer-logout { animation: none; }
+  .nav-link, .logout-btn, .brand-icon, .user-chip, .nav-link::after { transition: none; }
+}
+ 
