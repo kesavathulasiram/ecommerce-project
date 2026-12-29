@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
-import API from "../services/api";
+import GalleryEditor from "../components/GalleryEditor";
+import { itemsFromProduct, payloadFromItems, validateGallery, optimizeUrl } from "../utils/gallery";
+import { discardFreshUploads } from "../services/imageApi";
+import { useState } from "react";
+import API, { getErrorMessage } from "../services/api";
+import useApi from "../hooks/useApi";
+import { inr } from "../utils/format";
  
 import {
   Dialog,
@@ -11,18 +16,20 @@ import {
 } from "@mui/material";
  
 import AddIcon from "@mui/icons-material/Add";
-import SearchIcon from "@mui/icons-material/Search";
+import SearchGlyph from "../components/SearchGlyph";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
  
+import AdminTabs from "../components/AdminTabs";
 import "../styles/pages.css";
+import { notify } from "../utils/notify";
+import { confirmAction } from "../utils/confirm";
  
-const inr = (n) => Number(n || 0).toLocaleString("en-IN");
  
 const Products = () => {
  
-  const [products, setProducts] = useState([]);
+  const { data: products, reload: getProducts } = useApi("/products", { initial: [] });
  
   const [open, setOpen] = useState(false);
  
@@ -36,36 +43,23 @@ const Products = () => {
  
     name: "",
     price: "",
-    image: "",
+    gallery: [],
     category: "",
     description: "",
     stock: ""
   });
  
-  useEffect(() => {
-    getProducts();
-  }, []);
- 
-  const getProducts = async () => {
- 
-    try {
- 
-      const response = await API.get("/products");
- 
-      setProducts(response.data);
- 
-    } catch (error) {
- 
-      console.log(error);
- 
-    }
- 
-  };
  
   const handleOpen = () => {
     setOpen(true);
   };
  
+  // Cancelling removes pictures that were uploaded in this dialog but never saved, so storage does not fill with orphans.
+  const handleCancel = () => {
+    discardFreshUploads(product.gallery);
+    handleClose();
+  };
+
   const handleClose = () => {
  
     setOpen(false);
@@ -75,7 +69,7 @@ const Products = () => {
     setProduct({
       name: "",
       price: "",
-      image: "",
+      gallery: [],
       category: "",
       description: "",
       stock: ""
@@ -93,64 +87,99 @@ const Products = () => {
   };
  
   const saveProduct = async () => {
- 
-    try {
- 
-      if (editMode) {
- 
-        await API.put(`/products/${product.id}`, product);
- 
-        alert("Product Updated Successfully");
- 
-      } else {
- 
-        await API.post("/products", product);
- 
-        alert("Product Added Successfully");
- 
-      }
- 
-      handleClose();
- 
-      getProducts();
- 
-    } catch (error) {
- 
-      console.log(error);
- 
-      alert("Operation Failed");
- 
+
+    // The same rules the server applies, so the admin gets a clear message straight away.
+    const price = Number(product.price);
+    const stock = Number(product.stock);
+
+    if (!product.name.trim()) {
+      notify("Product name is required");
+      return;
     }
- 
+
+    if (!Number.isFinite(price) || price <= 0) {
+      notify("Price must be greater than 0");
+      return;
+    }
+
+    if (!Number.isInteger(stock) || stock < 0) {
+      notify("Stock must be a whole number, 0 or more");
+      return;
+    }
+
+    if (!product.category.trim()) {
+      notify("Category is required");
+      return;
+    }
+
+    const galleryError = validateGallery((product.gallery || []).map((i) => i.url));
+    if (galleryError) {
+      notify(galleryError, "error");
+      return;
+    }
+
+    const payload = {
+      name: product.name.trim(),
+      price,
+      ...payloadFromItems(product.gallery || []),
+      category: product.category.trim(),
+      description: product.description || "",
+      stock
+    };
+
+    try {
+
+      if (editMode) {
+
+        await API.put(`/products/${product.id}`, payload);
+
+        notify("Product Updated Successfully");
+
+      } else {
+
+        await API.post("/products", payload);
+
+        notify("Product Added Successfully");
+
+      }
+
+      handleClose();
+
+      getProducts();
+
+    } catch (error) {
+
+      notify(getErrorMessage(error, "Operation Failed"), "error");
+
+    }
   };
  
   const deleteProduct = async (id) => {
- 
-    if (!window.confirm("Delete this product?")) return;
- 
+
+    if (!(await confirmAction("Delete this product?", { description: "It will be removed from the store.", confirmLabel: "Delete" }))) return;
+
     try {
- 
+
       await API.delete(`/products/${id}`);
- 
-      alert("Product Deleted");
- 
+
+      notify("Product Deleted");
+
       getProducts();
- 
+
     } catch (error) {
- 
-      console.log(error);
- 
+
+      notify(getErrorMessage(error, "Could not delete the product"), "error");
+
     }
- 
+
   }
   const handleEdit = (product) => {
  
-    console.log(product);
     setProduct({
       id: product.id,
       name: product.name || "",
       price: product.price ?? "",
-      image: product.image || "",
+      gallery: itemsFromProduct(product),
       category: product.category || "",
       description: product.description || "",
       stock: product.stock ?? ""
@@ -163,7 +192,7 @@ const Products = () => {
  
   const visibleProducts = products
     .filter((p) =>
-      p.name.toLowerCase().includes(search.toLowerCase())
+      (p.name || "").toLowerCase().includes(search.toLowerCase())
     )
     .filter((p) =>
       category === "" || p.category === category
@@ -177,6 +206,9 @@ const Products = () => {
     <div className="ec-page">
  
       <div className="ec-container">
+
+        <AdminTabs />
+
  
         {/* Header */}
         <div className="ec-banner">
@@ -210,7 +242,7 @@ const Products = () => {
         <div className="ec-toolbar">
  
           <div className="ec-input-wrap">
-            <span className="ec-input-icon"><SearchIcon fontSize="small" /></span>
+            <span className="ec-input-icon"><SearchGlyph size={18} /></span>
             <input
               className="ec-input"
               placeholder="Search Product..."
@@ -280,7 +312,7 @@ const Products = () => {
  
                         <img
                           className="ec-table-thumb"
-                          src={product.image}
+                          src={optimizeUrl(product.image, 120)}
                           alt={product.name}
                           loading="lazy"
                         />
@@ -354,7 +386,7 @@ const Products = () => {
       <Dialog
         className="ec-dialog"
         open={open}
-        onClose={handleClose}
+        onClose={handleCancel}
         fullWidth
         maxWidth="sm"
       >
@@ -392,12 +424,9 @@ const Products = () => {
               onChange={handleChange}
             />
  
-            <TextField
-              fullWidth
-              label="Image URL"
-              name="image"
-              value={product.image || ''}
-              onChange={handleChange}
+            <GalleryEditor
+              value={product.gallery || []}
+              onChange={(gallery) => setProduct((p) => ({ ...p, gallery }))}
             />
  
             <TextField
@@ -425,7 +454,7 @@ const Products = () => {
  
         <DialogActions>
  
-          <button className="ec-btn ec-btn-ghost" onClick={handleClose}>
+          <button className="ec-btn ec-btn-ghost" onClick={handleCancel}>
             Cancel
           </button>
  

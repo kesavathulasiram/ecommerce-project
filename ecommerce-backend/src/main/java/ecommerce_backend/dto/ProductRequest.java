@@ -22,6 +22,12 @@ public record ProductRequest(
         @Pattern(regexp = "^$|^https?://\\S+$", message = "Image must be an http(s) URL")
         String image,
 
+        @Size(max = 8, message = "A product can have at most 8 images")
+        java.util.List<@Size(max = 2000, message = "Image URL is too long") @Pattern(regexp = "^https?://\\S+$", message = "Every image must be an http(s) URL") String> images,
+
+        @Size(max = 8, message = "A product can have at most 8 images")
+        java.util.List<@jakarta.validation.Valid UploadedImageRequest> uploadedImages,
+
         @NotBlank(message = "Category is required")
         @Size(max = 50, message = "Category must be at most 50 characters")
         String category,

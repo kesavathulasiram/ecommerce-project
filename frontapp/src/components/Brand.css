@@ -1,0 +1,57 @@
+.skp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.skp-monogram {
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 10px rgba(255, 190, 40, 0.45));
+  transition: filter 0.35s var(--ease), transform 0.4s var(--ease-spring);
+}
+
+.brand-link:hover .skp-monogram,
+.footer-logo:hover .skp-monogram {
+  filter: drop-shadow(0 0 16px rgba(255, 200, 60, 0.85));
+  transform: rotate(-4deg) scale(1.05);
+}
+
+.skp-wordmark {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.05;
+}
+
+.skp-wordmark strong {
+  color: #f7f9ff;
+  font-size: clamp(15px, 1.5vw, 19px);
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+}
+
+.skp-wordmark small {
+  margin-top: 4px;
+  color: var(--gold-300);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.skp-brand-dark .skp-wordmark strong {
+  color: #0b1f4a;
+}
+
+.skp-brand-dark .skp-wordmark small {
+  color: #9a6b00;
+}
+
+@media (max-width: 380px) {
+  .skp-wordmark small {
+    display: none;
+  }
+}

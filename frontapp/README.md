@@ -1,18 +1,41 @@
-# React + Vite
+# SKP Shopping - Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite storefront and admin screens. It talks to the Spring Boot backend in `../SKP-Shopping-Backend`.
+Full step-by-step instructions are in `../LOCAL-SETUP-GUIDE.md`.
 
-Currently, two official plugins are available:
+## Quick start (PowerShell, from this folder)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```powershell
+Copy-Item .env.example .env      # then check VITE_API_URL
+npm install
+npm run dev                      # opens http://localhost:5173
+```
 
-## React Compiler
+## Scripts
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server with hot reload |
+| `npm run build` | Production build into `dist/` |
+| `npm run lint` | ESLint |
+| `npm test` | 16 tests: login/token-refresh layer (built-in mock server) and utilities; no backend needed |
+| `npm run preview` | Serves the production build locally |
 
-Note: This will impact Vite dev & build performances.
+## Configuration
 
-## Expanding the ESLint configuration
+`VITE_API_URL` (backend address including `/api`). It is baked in at build time; on Render set it in the static
+site's Environment tab and redeploy.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## How login works here
+
+The short-lived access token is kept in memory only. The refresh token is an HttpOnly cookie set by the backend. After a
+page reload the app silently asks `/api/auth/refresh` for a new token. Only `{id, name, email, role}` is stored in
+`localStorage`, for display. The server enforces every permission.
+
+## Folder map
+
+- `src/services/` api client (token + auto-refresh), session state, auth helpers
+- `src/hooks/` `useApi` (data loading), `useUser`
+- `src/context/WishlistContext.jsx` wishlist state shared by all product cards
+- `src/pages/` Home, ProductDetails, Cart, Checkout, Orders, OrderDetails, Wishlist, Profile, Login, Register and the admin pages
+- `tests/` automated tests

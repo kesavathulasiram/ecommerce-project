@@ -1,57 +1,40 @@
  
-import { useEffect, useState } from "react";
-import API from "../services/api";
+import API, { getErrorMessage } from "../services/api";
+import useApi from "../hooks/useApi";
+import useUser from "../hooks/useUser";
 import { Link, useNavigate } from "react-router-dom";
+import { inr } from "../utils/format";
  
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import ShoppingCartCheckoutRoundedIcon from "@mui/icons-material/ShoppingCartCheckoutRounded";
 import LockRoundedIcon from "@mui/icons-material/LockRounded";
  
 import "../styles/pages.css";
- 
-const inr = (n) => Number(n || 0).toLocaleString("en-IN");
+import { notify, notifyCartChanged } from "../utils/notify";
  
 const Cart = () => {
  
-  const [cartItems, setCartItems] = useState([]);
   const navigate = useNavigate();
+  const user = useUser();
  
-  useEffect(() => {
-    getCart();
-  }, []);
- 
-  // Get Cart Items
-  const getCart = async () => {
-    try {
-      const user = JSON.parse(localStorage.getItem("user"));
- 
-      if (!user || !user.id) {
-        alert("Please login first");
-        navigate("/login");
-        return;
-      }
- 
-      const response = await API.get(`/cart/${user.id}`);
-      setCartItems(response.data);
- 
-    } catch (error) {
-      console.log(error);
-    }
-  };
+  // The server knows who is asking from the login token, so no user id is sent.
+  const { data: cartItems, reload } = useApi("/cart/my", { initial: [] });
  
   // Update Quantity
   const updateQuantity = async (cartId, quantity) => {
+    if (quantity < 1) {
+      return;
+    }
+ 
     try {
-      if (quantity < 1) {
-        return;
-      }
- 
-      await API.put(`/cart/${cartId}?quantity=${quantity}`);
- 
-      getCart();
- 
+      await API.put(`/cart/${cartId}`, null, { params: { quantity } });
+      notifyCartChanged();
+      reload();
     } catch (error) {
-      console.log(error);
+      // For example "Only 3 of <product> available"
+      notify(getErrorMessage(error, "Could not update the quantity"), "error");
+      notifyCartChanged();
+      reload();
     }
   };
  
@@ -59,11 +42,10 @@ const Cart = () => {
   const removeCartItem = async (cartId) => {
     try {
       await API.delete(`/cart/${cartId}`);
- 
-      getCart();
- 
+      notifyCartChanged();
+      reload();
     } catch (error) {
-      console.log(error);
+      notify(getErrorMessage(error, "Could not remove the item"), "error");
     }
   };
  
@@ -80,7 +62,7 @@ const Cart = () => {
   const checkout = () => {
  
     if (cartItems.length === 0) {
-      alert("Your cart is empty");
+      notify("Your cart is empty", "error");
       return;
     }
  
@@ -89,6 +71,21 @@ const Cart = () => {
  
   const totalUnits = cartItems.reduce((n, item) => n + item.quantity, 0);
  
+  if (user?.role === "ADMIN") {
+    return (
+      <div className="ec-page">
+        <div className="ec-container">
+          <div className="ec-empty">
+            <span className="ec-empty-icon">🛡️</span>
+            <h3>Admin accounts cannot place orders</h3>
+            <p>Admins manage the shop. To buy something, please sign in with a customer account.</p>
+            <Link to="/dashboard" className="ec-btn ec-btn-primary">Go to dashboard</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
  
     <div className="ec-page">
@@ -165,6 +162,7 @@ const Cart = () => {
  
                       <button
                         aria-label="Increase quantity"
+                        disabled={item.stock != null && item.quantity >= item.stock}
                         onClick={() =>
                           updateQuantity(
                             item.cartId,
@@ -202,6 +200,16 @@ const Cart = () => {
  
             </div>
  
+            <div className="ec-cart-sticky" role="region" aria-label="Checkout">
+              <div>
+                <small>Total ({totalUnits} item{totalUnits === 1 ? "" : "s"})</small>
+                <strong>₹{inr(getTotal())}</strong>
+              </div>
+              <button type="button" className="ec-btn ec-btn-accent" onClick={checkout}>
+                Checkout
+              </button>
+            </div>
+
             {/* Summary */}
             <aside className="ec-summary">
  

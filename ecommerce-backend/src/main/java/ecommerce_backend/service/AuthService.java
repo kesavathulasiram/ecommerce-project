@@ -52,7 +52,8 @@ public class AuthService {
         boolean valid;
 
         if (user != null) {
-            valid = passwordEncoder.matches(password, user.getPassword());
+            // Google and mobile-OTP accounts may have no password: those can never match here
+            valid = user.getPassword() != null && passwordEncoder.matches(password, user.getPassword());
         } else {
             passwordEncoder.matches(password, dummyHash); // burn the same time as a real check
             valid = false;
@@ -63,8 +64,57 @@ public class AuthService {
             throw ApiException.unauthorized("Invalid email or password");
         }
 
+        // Checked only after the password is right, so this never reveals whether an email is registered.
+        if (!user.isVerifiedAccount()) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Please verify your email address or mobile number first. Check your inbox for the verification link.",
+                    "EMAIL_NOT_VERIFIED");
+        }
+
         loginAttemptService.reset(email);
 
+        return issueSession(user);
+    }
+
+    /** Signs in with a verified mobile number. Same rules as email login: attempt limits, password check, email verified. */
+    public AuthResult loginWithPhone(String rawPhone, String password) {
+        String phone = Msg91Service.normalizeIndianMobile(rawPhone);
+
+        if (phone == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a valid 10-digit mobile number");
+        }
+
+        String key = "phone:" + phone;
+
+        if (loginAttemptService.isBlocked(key)) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many failed attempts. Please try again in 15 minutes.");
+        }
+
+        // Only numbers that were verified with an OTP can be used to sign in.
+        User user = userRepository.findFirstByPhoneAndPhoneVerified(phone, Boolean.TRUE);
+
+        boolean valid;
+
+        if (user != null) {
+            valid = user.getPassword() != null && passwordEncoder.matches(password, user.getPassword());
+        } else {
+            passwordEncoder.matches(password, dummyHash); // burn the same time as a real check
+            valid = false;
+        }
+
+        if (!valid) {
+            loginAttemptService.recordFailure(key);
+            throw ApiException.unauthorized("Invalid mobile number or password");
+        }
+
+        loginAttemptService.reset(key);
+
+        return issueSession(user);
+    }
+
+    /** Starts a normal session for a user whose identity was proven by Google or a mobile OTP. */
+    public AuthResult sessionFor(User user) {
         return issueSession(user);
     }
 

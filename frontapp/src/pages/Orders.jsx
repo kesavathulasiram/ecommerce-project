@@ -1,75 +1,57 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import API from "../services/api";
- 
+import API, { getErrorMessage } from "../services/api";
+import useApi from "../hooks/useApi";
+import { formatDateTime, inr } from "../utils/format";
+
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
- 
+import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
+
 import "../styles/pages.css";
- 
-const inr = (n) => Number(n || 0).toLocaleString("en-IN");
- 
+import { notify } from "../utils/notify";
+import { confirmAction } from "../utils/confirm";
+
 const Orders = () => {
- 
-  const [orders, setOrders] = useState([]);
- 
-  useEffect(() => {
- 
-    getOrders()
- 
-  }, []);
- 
-  const getOrders = async () => {
- 
-    try {
- 
-      const user = JSON.parse(localStorage.getItem("user"));
- 
-      const response = await API.get(`/orders/${user.id}`);
- 
-      setOrders(response.data);
- 
-    } catch (error) {
- 
-      console.log(error);
- 
-    }
- 
-  }
+
+  const { data: orders, loading, reload } = useApi("/orders/my", { initial: [] });
+  const loaded = !loading;
+
   const cancelOrder = async (orderId) => {
- 
+
     try {
- 
+
       await API.put(`/orders/cancel/${orderId}`);
- 
-      alert("Order Cancelled");
- 
-      getOrders();
- 
+
+      notify("Order Cancelled");
+
+      reload();
+
     } catch (error) {
- 
-      console.log(error);
- 
+
+      notify(getErrorMessage(error, "Could not cancel the order"), "error");
+
     }
- 
-  }
-  const deleteOrder = async (orderId) => {
- 
-    try {
- 
-      await API.delete(`/orders/${orderId}`);
- 
-      alert("Order Deleted");
- 
-      getOrders();
- 
-    } catch (error) {
- 
-      console.log(error);
- 
-    }
- 
+
   };
+
+  const deleteOrder = async (orderId) => {
+
+    try {
+
+      await API.delete(`/orders/${orderId}`);
+
+      notify("Order Deleted");
+
+      reload();
+
+    } catch (error) {
+
+      notify(getErrorMessage(error, "Could not delete the order"), "error");
+
+    }
+
+  };
+
  
   return (
  
@@ -91,7 +73,7 @@ const Orders = () => {
         </div>
  
         {
-          orders.length === 0 ? (
+          loaded && orders.length === 0 ? (
  
             <div className="ec-empty">
               <span className="ec-empty-icon">📦</span>
@@ -129,6 +111,11 @@ const Orders = () => {
                       <div className="ec-meta">
                         <small>Items</small>
                         <strong>{items.length}</strong>
+                      </div>
+
+                      <div className="ec-meta">
+                        <small>Placed on</small>
+                        <strong>{formatDateTime(order.createdAt)}</strong>
                       </div>
  
                     </div>
@@ -191,13 +178,21 @@ const Orders = () => {
                     </span>
  
                     <div className="ec-order-actions">
+
+                      <Link
+                        to={`/orders/${order.orderId}`}
+                        className="ec-btn ec-btn-ghost ec-btn-sm"
+                      >
+                        <LocalShippingOutlinedIcon />
+                        Track Order
+                      </Link>
  
-                      {order.status === "PLACED" && (
+                      {(order.status === "PLACED" || order.status === "PENDING_PAYMENT") && (
  
                         <button
                           className="ec-btn ec-btn-soft-danger ec-btn-sm"
-                          onClick={() => {
-                            if (window.confirm("Cancel this order?")) {
+                          onClick={async () => {
+                            if (await confirmAction("Cancel this order?", { description: "You can place a new order at any time.", confirmLabel: "Cancel order", cancelLabel: "Keep order" })) {
                               cancelOrder(order.orderId);
                             }
                           }}

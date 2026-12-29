@@ -2,6 +2,8 @@ package ecommerce_backend.controller;
 
 import ecommerce_backend.dto.OrderRequest;
 import ecommerce_backend.dto.OrderResponse;
+import ecommerce_backend.dto.PriceQuote;
+import ecommerce_backend.dto.QuoteRequest;
 import ecommerce_backend.model.Order;
 import ecommerce_backend.security.SecurityUtils;
 import ecommerce_backend.service.OrderService;
@@ -35,7 +37,15 @@ public class OrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse createOrder(@Valid @RequestBody OrderRequest request) {
+        rejectAdmin();
         return orderService.createOrder(SecurityUtils.currentUserId(), request);
+    }
+
+    // Server-side price (with optional coupon) for the checkout page
+    @PostMapping("/quote")
+    public PriceQuote quote(@Valid @RequestBody QuoteRequest request) {
+        rejectAdmin();
+        return orderService.quote(SecurityUtils.currentUserId(), request.couponCode());
     }
 
     // My orders
@@ -82,5 +92,11 @@ public class OrderController {
     @PreAuthorize("hasRole('ADMIN')")
     public List<Order> getAllOrders() {
         return orderService.getAllOrders();
+    }
+
+    private static void rejectAdmin() {
+        if (SecurityUtils.isAdmin()) {
+            throw ecommerce_backend.exception.ApiException.adminCannotOrder();
+        }
     }
 }

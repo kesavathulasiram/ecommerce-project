@@ -14,6 +14,20 @@ public class Order {
     public static final String SHIPPED = "SHIPPED";
     public static final String DELIVERED = "DELIVERED";
     public static final String CANCELLED = "CANCELLED";
+    /** Online-payment order that is waiting for a verified Razorpay payment. Stock is reserved meanwhile. */
+    public static final String PENDING_PAYMENT = "PENDING_PAYMENT";
+
+    public static final String COD = "COD";
+    public static final String ONLINE = "ONLINE";
+
+    public static final String PAY_PENDING = "PENDING";
+    public static final String PAY_PAID = "PAID";
+    public static final String PAY_COD = "COD";
+
+    public static final String REFUND_PENDING = "PENDING";
+    public static final String REFUND_PROCESSED = "PROCESSED";
+    public static final String REFUND_FAILED = "FAILED";
+    public static final String REFUND_MANUAL = "MANUAL_REQUIRED";
 
     @Id
     private String id;
@@ -31,6 +45,20 @@ public class Order {
     private String address;
 
     private Instant createdAt;
+
+    // ---- added later (older orders simply have null here) ----
+    private Double subtotal;
+    private Double discountAmount;
+    private Double shippingAmount;
+    private String couponCode;
+    private String paymentMethod;
+    private String paymentStatus;
+    private String razorpayOrderId;
+    private String razorpayPaymentId;
+    private String refundStatus;
+    private Double refundAmount;
+    private String refundId;
+    private ShippingAddress shippingAddress;
 
     private List<OrderStatusEvent> history = new ArrayList<>();
 
@@ -67,6 +95,42 @@ public class Order {
 
     public String getAddress() { return address; }
     public void setAddress(String address) { this.address = address; }
+
+    public Double getSubtotal() { return subtotal; }
+    public void setSubtotal(Double subtotal) { this.subtotal = subtotal; }
+
+    public Double getDiscountAmount() { return discountAmount; }
+    public void setDiscountAmount(Double discountAmount) { this.discountAmount = discountAmount; }
+
+    public Double getShippingAmount() { return shippingAmount; }
+    public void setShippingAmount(Double shippingAmount) { this.shippingAmount = shippingAmount; }
+
+    public String getCouponCode() { return couponCode; }
+    public void setCouponCode(String couponCode) { this.couponCode = couponCode; }
+
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+
+    public String getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+
+    public String getRazorpayOrderId() { return razorpayOrderId; }
+    public void setRazorpayOrderId(String razorpayOrderId) { this.razorpayOrderId = razorpayOrderId; }
+
+    public String getRazorpayPaymentId() { return razorpayPaymentId; }
+    public void setRazorpayPaymentId(String razorpayPaymentId) { this.razorpayPaymentId = razorpayPaymentId; }
+
+    public String getRefundStatus() { return refundStatus; }
+    public void setRefundStatus(String refundStatus) { this.refundStatus = refundStatus; }
+
+    public Double getRefundAmount() { return refundAmount; }
+    public void setRefundAmount(Double refundAmount) { this.refundAmount = refundAmount; }
+
+    public String getRefundId() { return refundId; }
+    public void setRefundId(String refundId) { this.refundId = refundId; }
+
+    public ShippingAddress getShippingAddress() { return shippingAddress; }
+    public void setShippingAddress(ShippingAddress shippingAddress) { this.shippingAddress = shippingAddress; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

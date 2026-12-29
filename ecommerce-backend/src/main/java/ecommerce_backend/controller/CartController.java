@@ -33,6 +33,9 @@ public class CartController {
     // Add to Cart
     @PostMapping
     public Cart addToCart(@Valid @RequestBody CartRequest request) {
+        if (SecurityUtils.isAdmin()) {
+            throw ecommerce_backend.exception.ApiException.adminCannotOrder();
+        }
         return cartService.addToCart(SecurityUtils.currentUserId(), request);
     }
 

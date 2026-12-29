@@ -100,8 +100,14 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST,
-                                "/api/login", "/api/register", "/api/auth/refresh", "/api/auth/logout").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/products", "/api/products/**").permitAll()
+                                "/api/login", "/api/login/phone", "/api/login/phone/otp", "/api/register", "/api/register/mobile", "/api/auth/google", "/api/auth/refresh", "/api/auth/logout",
+                                "/api/auth/verify-email", "/api/auth/resend-verification",
+                                "/api/auth/forgot-password", "/api/auth/reset-password",
+                                "/api/contact", "/api/payments/razorpay/webhook").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/products", "/api/products/**",
+                                "/api/otp/config", "/api/coupons/public", "/api/payments/config").permitAll()
+                        // Defense in depth: all admin APIs also need the ADMIN role here, besides @PreAuthorize
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // Everything else needs a valid token. Admin-only endpoints are additionally
                         // protected with @PreAuthorize("hasRole('ADMIN')") on the controller methods.
                         .anyRequest().authenticated())

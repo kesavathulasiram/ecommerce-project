@@ -18,6 +18,14 @@ public record RegisterRequest(
         @NotBlank(message = "Password is required")
         @Size(min = 8, max = 72, message = "Password must be 8 to 72 characters")
         @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).+$", message = "Password must contain at least one letter and one number")
-        String password
+        String password,
+
+        /** Optional unless PHONE_VERIFICATION_REQUIRED=true. Indian mobile number. */
+        @Size(max = 20, message = "Enter a valid mobile number")
+        String phone,
+
+        /** The access token the MSG91 OTP widget returned after the OTP was verified in the browser. */
+        @Size(max = 4000, message = "Invalid verification token")
+        String otpToken
 ) {
 }

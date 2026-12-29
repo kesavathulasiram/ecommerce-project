@@ -1,0 +1,17 @@
+# Troubleshooting
+- **mvnw: dependency download fails / 403**: your network or proxy blocks Maven Central. Try another network, check proxy settings in `%USERPROFILE%\.m2\settings.xml`.
+- **Unsupported class version / release 26**: `java -version` must be 26 and IntelliJ Project SDK 26.
+- **Compile error after update**: send the full message; the backend was never compiled by the author's sandbox.
+- **Mongo: timed out / not authorized**: Atlas Network Access IP, user password encoding, database name.
+- **Login works but refresh logs out (Render)**: `COOKIE_SECURE=true` and `COOKIE_SAMESITE=None`; CORS origin exact, no trailing slash.
+- **Registration returns 503**: `EMAIL_VERIFICATION_REQUIRED=true` but Gmail not configured.
+- **Gmail 535 auth error**: use an App Password, 2-Step Verification on.
+- **Razorpay "payments not configured"**: keys missing; Pay Now stays disabled.
+- **Webhook 400**: wrong `RAZORPAY_WEBHOOK_SECRET`.
+- **Location button fails**: permission denied, not https, or Nominatim rate limit; type the address.
+- **Page refresh 404 on Render**: add the rewrite rule `/*` -> `/index.html`.
+- **"Direct upload is not set up" in the product form**: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` or `CLOUDINARY_API_SECRET` is missing on the backend; restart after setting them.
+- **Upload says "The image could not be stored. Check the Cloudinary settings"**: wrong key/secret (look for HTTP 401 in the backend log), or the cloud name is wrong.
+- **Upload says "not reachable"**: backend cannot reach api.cloudinary.com (firewall/proxy).
+- **"Too large" / "Only JPG, PNG or WebP"**: the file rules are 5 MB and JPG, PNG, WebP only (GIF/SVG/HEIC are refused). Mobile photos in HEIC need to be saved as JPG first.
+- **413 from Render/proxy**: the file exceeds the 6 MB container limit; choose a smaller picture.

@@ -12,4 +12,9 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     boolean existsByEmailIgnoreCase(String email);
 
+    boolean existsByPhoneAndPhoneVerified(String phone, Boolean phoneVerified);
+    User findFirstByPhoneAndPhoneVerified(String phone, Boolean phoneVerified);
+    User findFirstByPhone(String phone);
+    User findFirstByGoogleSub(String googleSub);
+
 }

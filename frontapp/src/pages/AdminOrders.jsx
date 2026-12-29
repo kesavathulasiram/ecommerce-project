@@ -1,62 +1,70 @@
-import { useEffect, useState } from "react";
-import API from "../services/api";
- 
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import API, { getErrorMessage } from "../services/api";
+import useApi from "../hooks/useApi";
+import { formatDateTime, inr } from "../utils/format";
+
 import { Select, MenuItem } from "@mui/material";
- 
+
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
-import SearchIcon from "@mui/icons-material/Search";
- 
+import SearchGlyph from "../components/SearchGlyph";
+
+import AdminTabs from "../components/AdminTabs";
 import "../styles/pages.css";
- 
-const inr = (n) => Number(n || 0).toLocaleString("en-IN");
- 
+import { notify } from "../utils/notify";
+
+// Mirrors the lifecycle enforced by the server, so only moves it will accept are offered.
+const NEXT_STATUS = {
+  PENDING_PAYMENT: ["CANCELLED"],
+  PLACED: ["SHIPPED", "CANCELLED"],
+  SHIPPED: ["DELIVERED"],
+  DELIVERED: [],
+  CANCELLED: []
+};
+
 const AdminOrders = () => {
- 
-  const [orders, setOrders] = useState([]);
+
+  const { data: orders, reload } = useApi("/orders", { initial: [] });
   const [search, setSearch] = useState("");
- 
-  useEffect(() => {
-    getOrders();
-  }, []);
- 
-  const getOrders = async () => {
-    try {
-      const response = await API.get("/orders");
-      setOrders(response.data);
-    } catch (error) {
-      console.log(error);
-    }
-  };
- 
+
   const updateStatus = async (id, status) => {
     try {
- 
-      await API.put(`/orders/${id}/status?status=${status}`);
- 
-      alert("Order Status Updated");
- 
-      getOrders();
- 
+
+      await API.put(`/orders/${id}/status`, null, { params: { status } });
+
+      notify("Order Status Updated");
+
+      reload();
+
     } catch (error) {
- 
-      console.log(error);
- 
-      alert("Update Failed");
- 
+
+      notify(getErrorMessage(error, "Update Failed"), "error");
+
+      reload();
+
     }
   };
- 
+
   const countBy = (status) => orders.filter((o) => o.status === status).length;
- 
+
+  const needle = search.trim().toLowerCase();
+
   const filteredOrders = orders.filter((order) =>
-    order.id.toString().includes(search)
+    !needle ||
+    String(order.id || "").toLowerCase().includes(needle) ||
+    String(order.userId || "").toLowerCase().includes(needle) ||
+    String(order.customerName || "").toLowerCase().includes(needle)
   );
+
  
   return (
  
     <div className="ec-page">
  
       <div className="ec-container">
+
+        <AdminTabs />
+
  
         {/* Header */}
         <div className="ec-banner">
@@ -84,13 +92,13 @@ const AdminOrders = () => {
         <div className="ec-toolbar">
  
           <div className="ec-input-wrap">
-            <span className="ec-input-icon"><SearchIcon fontSize="small" /></span>
+            <span className="ec-input-icon"><SearchGlyph size={18} /></span>
             <input
               className="ec-input"
-              placeholder="Search Order ID..."
+              placeholder="Search order ID, user ID or customer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label="Search orders by ID"
+              aria-label="Search orders"
             />
           </div>
  
@@ -109,7 +117,8 @@ const AdminOrders = () => {
  
               <tr>
                 <th>Order ID</th>
-                <th>User ID</th>
+                <th>Customer</th>
+                <th>Placed</th>
                 <th>Amount</th>
                 <th>Change Status</th>
                 <th>Current Status</th>
@@ -122,7 +131,7 @@ const AdminOrders = () => {
               {filteredOrders.length === 0 ? (
  
                 <tr>
-                  <td colSpan={5} className="ec-table-empty">
+                  <td colSpan={7} className="ec-table-empty">
                     No orders found.
                   </td>
                 </tr>
@@ -133,40 +142,42 @@ const AdminOrders = () => {
  
                   <tr key={order.id}>
  
-                    <td data-label="Order ID"><strong>#{order.id}</strong></td>
- 
-                    <td data-label="User ID">{order.userId}</td>
+                    <td data-label="Order ID">
+                      <Link to={`/orders/${order.id}`} className="ec-link"><strong>#{order.id}</strong></Link>
+                    </td>
+
+                    <td data-label="Customer">{order.customerName || order.userId}</td>
+
+                    <td data-label="Placed">{formatDateTime(order.createdAt)}</td>
  
                     <td data-label="Amount"><strong>₹{inr(order.totalAmount)}</strong></td>
  
                     <td data-label="Change Status">
  
-                      <Select
-                        className="ec-status-select"
-                        size="small"
-                        value={order.status}
-                        onChange={(e) =>
-                          updateStatus(order.id, e.target.value)
-                        }
-                      >
- 
-                        <MenuItem value="PLACED">
-                          PLACED
-                        </MenuItem>
- 
-                        <MenuItem value="SHIPPED">
-                          SHIPPED
-                        </MenuItem>
- 
-                        <MenuItem value="DELIVERED">
-                          DELIVERED
-                        </MenuItem>
- 
-                        <MenuItem value="CANCELLED">
-                          CANCELLED
-                        </MenuItem>
- 
-                      </Select>
+                      {(NEXT_STATUS[order.status] || []).length === 0 ? (
+                        <span className="ec-muted">No further changes</span>
+                      ) : (
+                        <Select
+                          className="ec-status-select"
+                          size="small"
+                          value={order.status}
+                          onChange={(e) =>
+                            updateStatus(order.id, e.target.value)
+                          }
+                        >
+
+                          <MenuItem value={order.status} disabled>
+                            {order.status}
+                          </MenuItem>
+
+                          {NEXT_STATUS[order.status].map((status) => (
+                            <MenuItem key={status} value={status}>
+                              {status}
+                            </MenuItem>
+                          ))}
+
+                        </Select>
+                      )}
  
                     </td>
  

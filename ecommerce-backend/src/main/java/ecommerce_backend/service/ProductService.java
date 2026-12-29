@@ -3,6 +3,7 @@ package ecommerce_backend.service;
 import ecommerce_backend.dto.PageResponse;
 import ecommerce_backend.dto.ProductRequest;
 import ecommerce_backend.exception.ApiException;
+import ecommerce_backend.model.ImageAsset;
 import ecommerce_backend.model.Product;
 import ecommerce_backend.repository.CartRepository;
 import ecommerce_backend.repository.ProductRepository;
@@ -29,26 +30,31 @@ public class ProductService {
     private final WishlistRepository wishlistRepository;
     private final ReviewRepository reviewRepository;
     private final MongoTemplate mongoTemplate;
+    private final CloudinaryService cloudinary;
 
     public ProductService(ProductRepository productRepository,
                           CartRepository cartRepository,
                           WishlistRepository wishlistRepository,
                           ReviewRepository reviewRepository,
-                          MongoTemplate mongoTemplate) {
+                          MongoTemplate mongoTemplate,
+                          CloudinaryService cloudinary) {
         this.productRepository = productRepository;
         this.cartRepository = cartRepository;
         this.wishlistRepository = wishlistRepository;
         this.reviewRepository = reviewRepository;
         this.mongoTemplate = mongoTemplate;
+        this.cloudinary = cloudinary;
     }
 
     // Add Product (admin)
     public Product addProduct(ProductRequest request) {
         Product product = new Product();
-        apply(product, request);
+        List<ImageAsset> removed = apply(product, request);
         product.setRatingAverage(0.0);
         product.setRatingCount(0);
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        deleteFromCloud(removed);
+        return saved;
     }
 
     // Get All Products
@@ -75,19 +81,22 @@ public class ProductService {
     // Update Product (admin)
     public Product updateProduct(String id, ProductRequest request) {
         Product product = getProduct(id);
-        apply(product, request);
-        return productRepository.save(product);
+        List<ImageAsset> removed = apply(product, request);
+        Product saved = productRepository.save(product);
+        deleteFromCloud(removed); // only after the product is saved, so a failed save never loses images
+        return saved;
     }
 
     // Delete Product (admin) - also cleans up everything that points to it
     public void deleteProduct(String id) {
-        getProduct(id);
+        Product existing = getProduct(id);
 
         cartRepository.deleteByProductId(id);
         wishlistRepository.deleteByProductId(id);
         reviewRepository.deleteByProductId(id);
 
         productRepository.deleteById(id);
+        deleteFromCloud(existing.getImageAssets());
     }
 
     /** Search + filter + sort + pagination in a single database query. */
@@ -169,13 +178,39 @@ public class ProductService {
         };
     }
 
-    private void apply(Product product, ProductRequest request) {
+    /** Applies the request to the product and returns the uploaded images that are no longer used (to delete from Cloudinary). */
+    private List<ImageAsset> apply(Product product, ProductRequest request) {
         product.setName(request.name().trim());
         product.setPrice(request.price());
-        product.setImage(request.image() == null ? "" : request.image().trim());
+        List<String> gallery = normalizeGallery(request.image(), request.images());
+        product.setImages(gallery);
+        product.setImage(gallery.isEmpty() ? "" : gallery.get(0));
+
+        List<ImageAsset> existing = product.getImageAssets() == null ? List.of() : product.getImageAssets();
+        java.util.Set<String> existingIds = new java.util.HashSet<>();
+        existing.forEach(a -> existingIds.add(a.publicId()));
+        List<ImageAsset> claimed = request.uploadedImages() == null ? List.of()
+                : request.uploadedImages().stream()
+                        .map(u -> new ImageAsset(u.url().trim(), u.publicId().trim())).toList();
+        List<ImageAsset> kept = keepAssets(gallery, claimed, existing,
+                a -> cloudinary.isOurAsset(a)
+                        && (existingIds.contains(a.publicId()) || !productRepository.existsByImageAssetsPublicId(a.publicId())));
+        product.setImageAssets(kept);
+
         product.setCategory(request.category().trim());
         product.setDescription(request.description() == null ? "" : request.description().trim());
         product.setStock(request.stock());
+        return removedAssets(existing, kept);
+    }
+
+    /** Best effort: a Cloudinary hiccup must never make a product save or delete fail. */
+    private void deleteFromCloud(List<ImageAsset> assets) {
+        if (assets == null) {
+            return;
+        }
+        for (ImageAsset a : assets) {
+            cloudinary.delete(a.publicId());
+        }
     }
 
     private String limit(String value) {
@@ -183,5 +218,72 @@ public class ProductService {
             return "";
         }
         return value.length() > MAX_KEYWORD_LENGTH ? value.substring(0, MAX_KEYWORD_LENGTH) : value;
+    }
+
+    public static final int MAX_IMAGES = 8;
+
+    /**
+     * Builds the gallery. When the client sends a list it is the gallery (trimmed, blanks and duplicates removed, at most
+     * {@value #MAX_IMAGES}); otherwise the single legacy "image" field becomes a one-image gallery.
+     */
+    static java.util.List<String> normalizeGallery(String single, java.util.List<String> list) {
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        if (list != null) {
+            for (String url : list) {
+                if (url != null && !url.isBlank()) {
+                    out.add(url.trim());
+                }
+            }
+        } else if (single != null && !single.isBlank()) {
+            out.add(single.trim());
+        }
+        return out.stream().limit(MAX_IMAGES).toList();
+    }
+
+    /**
+     * Which uploaded images stay on the product: those still shown in the gallery, matched by URL, either already stored on the
+     * product or claimed by the request and accepted by {@code trusted}. The result follows the gallery order.
+     */
+    static List<ImageAsset> keepAssets(List<String> gallery, List<ImageAsset> claimed, List<ImageAsset> existing,
+                                       java.util.function.Predicate<ImageAsset> trusted) {
+        java.util.Map<String, ImageAsset> byUrl = new java.util.LinkedHashMap<>();
+        if (existing != null) {
+            for (ImageAsset a : existing) {
+                byUrl.put(a.url(), a);
+            }
+        }
+        if (claimed != null) {
+            for (ImageAsset a : claimed) {
+                if (a != null && a.url() != null && a.publicId() != null && trusted.test(a)) {
+                    byUrl.put(a.url(), a);
+                }
+            }
+        }
+        List<ImageAsset> out = new ArrayList<>();
+        java.util.Set<String> seenIds = new java.util.HashSet<>();
+        for (String url : gallery) {
+            ImageAsset a = byUrl.get(url);
+            if (a != null && seenIds.add(a.publicId())) {
+                out.add(a);
+            }
+        }
+        return out;
+    }
+
+    /** Uploaded images that were on the product before and are not kept any more (compared by public id). */
+    static List<ImageAsset> removedAssets(List<ImageAsset> existing, List<ImageAsset> kept) {
+        java.util.Set<String> keptIds = new java.util.HashSet<>();
+        for (ImageAsset a : kept) {
+            keptIds.add(a.publicId());
+        }
+        List<ImageAsset> removed = new ArrayList<>();
+        if (existing != null) {
+            for (ImageAsset a : existing) {
+                if (!keptIds.contains(a.publicId())) {
+                    removed.add(a);
+                }
+            }
+        }
+        return removed;
     }
 }

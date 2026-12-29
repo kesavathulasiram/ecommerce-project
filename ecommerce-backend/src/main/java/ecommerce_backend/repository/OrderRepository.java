@@ -13,4 +13,12 @@ public interface OrderRepository extends MongoRepository<Order, String> {
 
     long countByStatus(String status);
 
+    Order findByRazorpayOrderId(String razorpayOrderId);
+
+    Order findFirstByRazorpayPaymentId(String razorpayPaymentId);
+
+    List<Order> findByStatusAndCreatedAtBefore(String status, java.time.Instant before);
+
+    long countByUserIdAndCouponCodeAndStatusNot(String userId, String couponCode, String status);
+
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import API from "../services/api";
+import { formatDateTime, inr } from "../utils/format";
  
 import {
   PieChart,
@@ -23,96 +24,79 @@ import CurrencyRupeeIcon from "@mui/icons-material/CurrencyRupee";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
  
+import AdminTabs from "../components/AdminTabs";
 import "../styles/pages.css";
  
-const inr = (n) => Number(n || 0).toLocaleString("en-IN");
  
+const COLORS = [
+  "#38a1ff",
+  "#3ee39a",
+  "#ffb84a",
+  "#ffd44d",
+  "#ff5f7e",
+  "#22d3ee",
+  "#9b8cff"
+];
+
+const EMPTY = {
+  totalProducts: 0,
+  totalUsers: 0,
+  totalOrders: 0,
+  totalRevenue: 0,
+  pendingRevenue: 0,
+  lowStockProducts: 0,
+  outOfStockProducts: 0,
+  ordersByStatus: {},
+  categoryBreakdown: [],
+  monthlyRevenue: [],
+  recentOrders: []
+};
+
 const Dashboard = () => {
- 
-  const [data, setData] = useState({
-    totalProducts: 0,
-    totalUsers: 0,
-    totalOrders: 0,
-    totalRevenue: 0,
-    lowStockProducts: 0
-  });
- 
-  const [categoryData, setCategoryData] = useState([]);
- 
-  const COLORS = [
-    "#4f46e5",
-    "#16a34a",
-    "#f59e0b",
-    "#a855f7",
-    "#e11d48",
-    "#0d9488",
-    "#78716c"
-  ];
- 
-  const revenueData = [
-    { month: "Jan", revenue: 12000 },
-    { month: "Feb", revenue: 18000 },
-    { month: "Mar", revenue: 15000 },
-    { month: "Apr", revenue: 25000 },
-    { month: "May", revenue: 21000 },
-    { month: "Jun", revenue: 28000 }
-  ];
- 
- 
-  const getDashboard = async () => {
- 
-    try {
- 
-      const response = await API.get("/dashboard");
- 
-      setData(response.data);
- 
-    } catch (error) {
- 
-      console.log(error);
- 
-    }
- 
-  };
- 
-  const getCategoryData = async () => {
- 
-    try {
- 
-      const response = await API.get("/products/category-count");
- 
-      const chartData = response.data.map(item => ({
-        name: item[0],
-        value: item[1]
-      }));
- 
-      setCategoryData(chartData);
- 
-    } catch (error) {
- 
-      console.log(error);
- 
-    }
- 
-  };
- 
+
+  const [data, setData] = useState(EMPTY);
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
-    getDashboard();
-    getCategoryData();
+
+    let cancelled = false;
+
+    // Everything on this page comes from one admin-only endpoint: real counts, revenue and orders.
+    API.get("/dashboard")
+      .then((response) => {
+        if (!cancelled) setData({ ...EMPTY, ...response.data });
+      })
+      .catch((error) => {
+        console.log(error);
+        if (!cancelled) setFailed(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+
   }, []);
- 
+
+  const categoryData = data.categoryBreakdown || [];
+  const revenueData = data.monthlyRevenue || [];
+  const statusEntries = Object.entries(data.ordersByStatus || {});
+
   const kpis = [
     { label: "Total Products", value: data.totalProducts, icon: <Inventory2Icon />, tone: "blue" },
     { label: "Total Users", value: data.totalUsers, icon: <PeopleIcon />, tone: "green" },
     { label: "Total Orders", value: data.totalOrders, icon: <ShoppingCartIcon />, tone: "orange" },
-    { label: "Total Revenue", value: `₹${inr(data.totalRevenue)}`, icon: <CurrencyRupeeIcon />, tone: "purple" },
-    { label: "Low Stock Products", value: data.lowStockProducts, icon: <WarningAmberIcon />, tone: "red" }
+    { label: "Revenue (Delivered)", value: `₹${inr(data.totalRevenue)}`, icon: <CurrencyRupeeIcon />, tone: "purple" },
+    { label: "Pending Revenue", value: `₹${inr(data.pendingRevenue)}`, icon: <CurrencyRupeeIcon />, tone: "blue" },
+    { label: "Low Stock Products", value: data.lowStockProducts, icon: <WarningAmberIcon />, tone: "red" },
+    { label: "Out of Stock", value: data.outOfStockProducts, icon: <WarningAmberIcon />, tone: "red" }
   ];
- 
+
   const tooltipStyle = {
     borderRadius: 12,
-    border: "1px solid #e6e8f2",
-    boxShadow: "0 12px 30px rgba(30,27,75,0.12)"
+    background: "#0b1f4f",
+    color: "#f2f6ff",
+    border: "1px solid rgba(84,150,255,0.35)",
+    boxShadow: "0 16px 36px rgba(0,0,0,0.5)"
   };
  
   return (
@@ -120,6 +104,9 @@ const Dashboard = () => {
     <div className="ec-page">
  
       <div className="ec-container">
+
+        <AdminTabs />
+
  
         {/* Header */}
         <div className="ec-banner">
@@ -167,6 +154,10 @@ const Dashboard = () => {
  
             <h3>Products by Category</h3>
             <p>How your catalogue is distributed</p>
+
+            {categoryData.length === 0 && (
+              <p className="ec-muted">{failed ? "Could not load dashboard data." : "No products yet."}</p>
+            )}
  
             <ResponsiveContainer
               width="100%"
@@ -212,7 +203,7 @@ const Dashboard = () => {
           <div className="ec-chart-card">
  
             <h3>Monthly Revenue</h3>
-            <p>Revenue trend over the last six months</p>
+            <p>Revenue from delivered orders over the last six months</p>
  
             <ResponsiveContainer
               width="100%"
@@ -223,24 +214,24 @@ const Dashboard = () => {
  
                 <defs>
                   <linearGradient id="ecRevGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#7c3aed" />
-                    <stop offset="100%" stopColor="#4f46e5" />
+                    <stop offset="0%" stopColor="#ffd44d" />
+                    <stop offset="100%" stopColor="#2563eb" />
                   </linearGradient>
                 </defs>
  
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e6e8f2" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(84,150,255,0.14)" />
  
                 <XAxis
                   dataKey="month"
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: "#64748b", fontSize: 12 }}
+                  tick={{ fill: "#8fa3c9", fontSize: 12 }}
                 />
  
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: "#64748b", fontSize: 12 }}
+                  tick={{ fill: "#8fa3c9", fontSize: 12 }}
                   tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : v)}
                   width={42}
                 />
@@ -263,14 +254,59 @@ const Dashboard = () => {
           </div>
  
         </div>
- 
+
+        {/* Orders by status */}
+        {statusEntries.length > 0 && (
+          <div className="ec-stats" aria-label="Orders by status">
+            {statusEntries.map(([status, count]) => (
+              <div className={`ec-stat s-${status === "CANCELLED" ? "danger" : status === "DELIVERED" ? "success" : status === "SHIPPED" ? "warning" : "info"}`} key={status}>
+                <small>{status}</small>
+                <strong>{count}</strong>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Recent orders */}
+        <div className="ec-table-card">
+          <table className="ec-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Placed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data.recentOrders || []).length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="ec-table-empty">No orders yet.</td>
+                </tr>
+              ) : (
+                data.recentOrders.map((order) => (
+                  <tr key={order.id}>
+                    <td data-label="Order"><Link to={`/orders/${order.id}`} className="ec-link"><strong>#{order.id}</strong></Link></td>
+                    <td data-label="Customer">{order.customerName || "-"}</td>
+                    <td data-label="Amount"><strong>₹{inr(order.amount)}</strong></td>
+                    <td data-label="Status">
+                      <span className={`ec-badge ec-badge-${(order.status || "").toLowerCase()}`}>{order.status}</span>
+                    </td>
+                    <td data-label="Placed">{formatDateTime(order.createdAt)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
       </div>
- 
+
     </div>
- 
+
   );
- 
+
 };
- 
+
 export default Dashboard;
- 

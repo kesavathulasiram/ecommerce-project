@@ -1,49 +1,39 @@
 import { Link } from "react-router-dom";
  
-import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
-import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
-import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
-import AutorenewIcon from "@mui/icons-material/Autorenew";
-import SupportAgentIcon from "@mui/icons-material/SupportAgent";
+import { Truck, ShieldCheck, RotateCcw, Headset } from "lucide-react";
 import FacebookIcon from "@mui/icons-material/Facebook";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import TwitterIcon from "@mui/icons-material/Twitter";
 import YouTubeIcon from "@mui/icons-material/YouTube";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
- 
-const getUser = () => {
-  try {
-    return JSON.parse(localStorage.getItem("user"));
-  } catch {
-    return null;
-  }
-};
+import useUser from "../hooks/useUser";
+import Brand from "./Brand";
  
 const perks = [
   {
-    icon: <LocalShippingOutlinedIcon />,
+    icon: <Truck size={26} strokeWidth={1.8} aria-hidden="true" />,
     title: "Fast Delivery",
     text: "Quick and reliable shipping",
   },
   {
-    icon: <VerifiedUserOutlinedIcon />,
+    icon: <ShieldCheck size={26} strokeWidth={1.8} aria-hidden="true" />,
     title: "Secure Payments",
     text: "Your data stays protected",
   },
   {
-    icon: <AutorenewIcon />,
+    icon: <RotateCcw size={26} strokeWidth={1.8} aria-hidden="true" />,
     title: "Easy Returns",
     text: "Simple, hassle-free process",
   },
   {
-    icon: <SupportAgentIcon />,
+    icon: <Headset size={26} strokeWidth={1.8} aria-hidden="true" />,
     title: "Friendly Support",
     text: "Here whenever you need us",
   },
 ];
  
 const Footer = () => {
-  const user = getUser();
+  const user = useUser();
   const isAdmin = user?.role === "ADMIN";
  
   const scrollToTop = () => {
@@ -68,9 +58,8 @@ const Footer = () => {
  
       <div className="footer-inner footer-grid">
         <div className="footer-brand">
-          <Link to="/" className="footer-logo">
-            <ShoppingBagIcon />
-            <span>E-Commerce</span>
+          <Link to="/" className="footer-logo" aria-label="SKP Shopping home">
+            <Brand tone="light" size={44} />
           </Link>
           <p>
             Discover quality products at great prices, delivered to your
@@ -98,6 +87,17 @@ const Footer = () => {
           <Link to="/">Home</Link>
           {user && !isAdmin && <Link to="/cart">My Cart</Link>}
           {user && !isAdmin && <Link to="/orders">My Orders</Link>}
+          {user && !isAdmin && <Link to="/support">Customer Support</Link>}
+        </div>
+
+        <div className="footer-col">
+          <h4>Company</h4>
+          <Link to="/about">About Us</Link>
+          <Link to="/contact">Contact Us</Link>
+          <Link to="/privacy-policy">Privacy Policy</Link>
+          <Link to="/terms">Terms and Conditions</Link>
+          <Link to="/shipping-policy">Shipping Policy</Link>
+          <Link to="/return-policy">Return and Refund Policy</Link>
         </div>
  
         <div className="footer-col">
@@ -119,15 +119,14 @@ const Footer = () => {
  
         <div className="footer-col">
           <h4>Contact</h4>
-          <span className="footer-text">support@ecommerce.com</span>
-          <span className="footer-text">Coimbatore, Tamil Nadu</span>
-          <span className="footer-text">Mon – Sat, 9 AM to 6 PM</span>
+          <Link to="/contact">Send us a message</Link>
+                    <span className="footer-text">Mon – Sat, 9 AM to 6 PM</span>
         </div>
       </div>
  
       <div className="footer-bottom">
         <div className="footer-inner footer-bottom-inner">
-          <p>© {new Date().getFullYear()} E-Commerce. All Rights Reserved.</p>
+          <p>© {new Date().getFullYear()} SKP SHOPPING. All Rights Reserved.</p>
  
           <button
             type="button"

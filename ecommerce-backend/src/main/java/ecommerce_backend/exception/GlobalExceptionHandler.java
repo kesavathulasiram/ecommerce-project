@@ -28,7 +28,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiError> handleApi(ApiException ex) {
-        return build(ex.getStatus(), ex.getMessage(), null);
+        Map<String, String> errors = ex.getCode() == null ? null : Map.of("code", ex.getCode());
+        return build(ex.getStatus(), ex.getMessage(), errors);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)

@@ -15,6 +15,12 @@ public class Product {
 
     private String image;
 
+    /** Gallery, first entry is the primary image (kept equal to {@link #image}). Null on legacy products. */
+    private java.util.List<String> images;
+
+    /** Images that were uploaded to Cloudinary (url + public id), in gallery order. Legacy URL-only images are not listed. */
+    private java.util.List<ImageAsset> imageAssets;
+
     private String category;
 
     private String description;
@@ -50,6 +56,12 @@ public class Product {
 
     public String getImage() { return image; }
     public void setImage(String image) { this.image = image; }
+
+    public java.util.List<String> getImages() { return images; }
+    public void setImages(java.util.List<String> images) { this.images = images; }
+
+    public java.util.List<ImageAsset> getImageAssets() { return imageAssets; }
+    public void setImageAssets(java.util.List<ImageAsset> imageAssets) { this.imageAssets = imageAssets; }
 
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
